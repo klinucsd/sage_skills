@@ -488,9 +488,10 @@ below-ground noise, then `calculate_chm`.
 `calculate_chm` takes a **single array** (`arrays[0]`), not the list.
 
 `calculate_chm` returns `(chm, extent)` where `extent` is
-`[x_min, x_max, y_min, y_max]` matching matplotlib's `imshow(..., origin="lower")`
-convention (row 0 = south). For a north-up GeoTIFF, flip the array vertically
-(`np.flipud`) and use `from_origin(x_min, y_max, ...)`.
+`[x_min, x_max, y_min, y_max]`. The array is indexed `[x, y]` with y running
+north to south, so transpose it once (`chm.T`) to get a normal north-up raster:
+rows = y, row 0 = north. Use that array with `from_origin(x_min, y_max, ...)` for
+the GeoTIFF and with `imshow(..., origin="upper")` for the preview.
 
 **Inputs:** `arrays` from Step 7 (or `pointclouds` from Step 3 with `hag=True`),
 `ept_srs` (from Step 3 or Step 7).
@@ -512,20 +513,21 @@ from pyforestscan.calculate import calculate_chm
 ept_srs    = "EPSG:3857"               # from Step 3 or Step 7
 output_dir = Path(".")
 
-# filter_hag removes points at or below ground (HeightAboveGround <= 0)
+# filter_hag removes points below ground (keeps HeightAboveGround >= 0)
 arrays = filter_hag(arrays)
 points = arrays[0]
 
 voxel_resolution = (1, 1, 1)   # (x_res, y_res, z_res) in data units (usually metres)
 chm, extent = calculate_chm(points, voxel_resolution)
+chm = chm.T   # calculate_chm returns [x, y]; now rows = y, row 0 = north
 x_min, x_max, y_min, y_max = extent
 x_res, y_res = voxel_resolution[0], voxel_resolution[1]
 print(f"CHM shape: {chm.shape}, extent: {extent}")
 print(f"Height range: {np.nanmin(chm):.1f} – {np.nanmax(chm):.1f} m")
 
-# Save CHM as GeoTIFF — flip array so row 0 = north (rasterio convention)
+# Save CHM as GeoTIFF (row 0 = north, rasterio convention)
 chm_tif = str(output_dir / "chm_1m.tif")
-chm_north_up = np.flipud(chm).astype(np.float32)
+chm_north_up = chm.astype(np.float32)
 with rasterio.open(
     chm_tif, "w", driver="GTiff",
     height=chm_north_up.shape[0], width=chm_north_up.shape[1], count=1,
@@ -539,7 +541,7 @@ print(f"Wrote {chm_tif}")
 # Save preview PNG (community-standard viridis colormap)
 chm_png = str(output_dir / "chm.png")
 fig, ax = plt.subplots(figsize=(10, 8))
-im = ax.imshow(chm, extent=extent, cmap="viridis", origin="lower")
+im = ax.imshow(chm, extent=extent, cmap="viridis", origin="upper")
 plt.colorbar(im, ax=ax, label="Height (m)")
 ax.set_title("Canopy Height Model")
 plt.savefig(chm_png, dpi=150, bbox_inches="tight")
