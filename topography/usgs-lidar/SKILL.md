@@ -485,6 +485,10 @@ Computes the CHM from a point cloud that has a `HeightAboveGround` field
 (produced by `read_lidar(..., hag=True)`). Uses `filter_hag` to remove
 below-ground noise, then `calculate_chm`.
 
+The CHM uses height above ground, not vegetation classes, so it works on the many
+3DEP datasets that have no vegetation classes (3/4/5): their trees are in class 1
+(Unclassified).
+
 `calculate_chm` takes a **single array** (`arrays[0]`), not the list.
 
 `calculate_chm` returns `(chm, extent)` where `extent` is
