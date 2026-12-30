@@ -153,7 +153,7 @@ def classify(d):
 
 cikr["severity"] = cikr["depth_ft"].apply(classify)
 
-# --- Step 6: Save ALL facilities as GeoJSON for map (color-coded by severity) ---
+# --- Step 6: Save ALL facilities as GeoJSON for map (flooded or not; see the `severity` column) ---
 cikr_wgs84 = cikr.to_crs(epsg=4326)
 if filter_type is None:
     type_label = "all_cikr"
@@ -216,6 +216,7 @@ pivot.to_csv(os.path.join(temp_dir, f"kanawha_cikr_summary_{flow_k}k.csv"))
 - **CRS**: CIKR points and depth rasters are both in EPSG:5070 — no reprojection needed for sampling.
 - **Not Flooded**: Facilities outside the flood extent have depth = NaN (nodata in raster).
 - **Always add WMS**: Include the flood depth WMS layer on the map alongside the CIKR points.
+- **Map layer content**: The map layer includes facilities that are not flooded, so the map should distinguish facilities by the `severity` column, with a legend.
 - **Getting lat/lon coordinates**: CIKR is in EPSG:5070. To print coordinates, reproject the **entire GeoDataFrame** first — never call `.to_crs()` on an individual geometry object (raises AttributeError):
   ```python
   # CORRECT — reproject the GeoDataFrame, then read x/y from each row
